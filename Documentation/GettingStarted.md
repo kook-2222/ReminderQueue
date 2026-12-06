@@ -14,7 +14,7 @@ enum Reminders {
     }()
 }
 ```
-Use a single instance: it is an actor, so calls are serialized and the store is never written concurrently.
+Use a single instance. Its mutations (`schedule`, `cancel`, `cancelAll`, `reconcile`) are queued and run one at a time in call order, so overlapping calls (for example `reconcile()` on foreground while the user taps "Schedule") cannot overwrite each other's changes to the store.
 
 ## 3. Ask for permission at a meaningful moment
 ```swift

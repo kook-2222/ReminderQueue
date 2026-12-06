@@ -21,7 +21,12 @@ public struct ReconcileReport: Equatable, Sendable {
 ///
 /// Call ``reconcile()`` whenever the app launches, becomes active, or runs a
 /// background refresh. Reconciliation is idempotent: running it twice in a row
-/// performs no system calls the second time.
+/// makes no add or remove calls the second time (it still reads the permission
+/// status and the pending list).
+///
+/// Mutations (`schedule`, `cancel`, `cancelAll`, `reconcile`) run one at a time,
+/// in call order, even though each one suspends while talking to the store and
+/// the notification center.
 public actor ReminderScheduler {
     public struct Configuration: Sendable {
         /// Number of system slots ReminderQueue may use. iOS allows 64 per app;
@@ -44,6 +49,9 @@ public actor ReminderScheduler {
     private let store: any ReminderStore
     private let planner: SchedulePlanner
     private let now: @Sendable () -> Date
+    /// Tail of the mutation queue. Actor methods can interleave at every `await`,
+    /// so read-modify-write of the store is chained through this task instead.
+    private var lastOperation: Task<Void, Never>?
 
     public init(
         center: any NotificationCenterClient,
@@ -93,7 +101,10 @@ public actor ReminderScheduler {
     public func schedule(contentsOf newReminders: [Reminder]) async throws -> ReconcileReport {
         let current = now()
         for reminder in newReminders { try validate(reminder, now: current) }
+        return try await serialized { try await $0.unsafeSchedule(newReminders) }
+    }
 
+    private func unsafeSchedule(_ newReminders: [Reminder]) async throws -> ReconcileReport {
         var all = try await store.load()
         for reminder in newReminders {
             if let index = all.firstIndex(where: { $0.id == reminder.id }) {
@@ -103,7 +114,7 @@ public actor ReminderScheduler {
             }
         }
         try await store.save(all)
-        return try await reconcile()
+        return try await unsafeReconcile()
     }
 
     /// Cancels a reminder. Cancelling an unknown id is not an error.
@@ -114,14 +125,22 @@ public actor ReminderScheduler {
 
     @discardableResult
     public func cancel(ids: [String]) async throws -> ReconcileReport {
+        try await serialized { try await $0.unsafeCancel(ids) }
+    }
+
+    private func unsafeCancel(_ ids: [String]) async throws -> ReconcileReport {
         let remove = Set(ids)
         let all = try await store.load()
         try await store.save(all.filter { !remove.contains($0.id) })
-        return try await reconcile()
+        return try await unsafeReconcile()
     }
 
     /// Removes every reminder owned by this scheduler (other app notifications are untouched).
     public func cancelAll() async throws {
+        try await serialized { try await $0.unsafeCancelAll() }
+    }
+
+    private func unsafeCancelAll() async throws {
         try await store.save([])
         let ours = await center.pendingNotifications()
             .map(\.id)
@@ -144,6 +163,10 @@ public actor ReminderScheduler {
     /// Brings the system's pending requests in line with the stored reminder set.
     @discardableResult
     public func reconcile() async throws -> ReconcileReport {
+        try await serialized { try await $0.unsafeReconcile() }
+    }
+
+    private func unsafeReconcile() async throws -> ReconcileReport {
         var report = ReconcileReport()
         report.authorizationStatus = await center.authorizationStatus()
 
@@ -187,6 +210,21 @@ public actor ReminderScheduler {
             )
         }
         return report
+    }
+
+    // MARK: Serialization
+
+    /// Runs `operation` after every previously started mutation has finished.
+    private func serialized<T: Sendable>(
+        _ operation: @escaping @Sendable (ReminderScheduler) async throws -> T
+    ) async throws -> T {
+        let previous = lastOperation
+        let task = Task<T, Error> {
+            await previous?.value
+            return try await operation(self)
+        }
+        lastOperation = Task { _ = try? await task.value }
+        return try await task.value
     }
 
     // MARK: Validation
