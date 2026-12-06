@@ -1,0 +1,18 @@
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+/Packages
+*.xcodeproj
+xcuserdata/
+DerivedData/
+.DS_Store
+
+# Secrets must never be committed
+.env
+*.env
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+GoogleService-Info.plist

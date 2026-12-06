@@ -1,0 +1,36 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Expected vs. actual behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Code or steps. A failing test using FakeNotificationCenter is ideal.
+      render: swift
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ReminderQueue version
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: OS version and device / simulator
+      placeholder: iOS 18.2, iPhone 15 (device)
+    validations:
+      required: true
+  - type: input
+    id: xcode
+    attributes:
+      label: Xcode / Swift version
