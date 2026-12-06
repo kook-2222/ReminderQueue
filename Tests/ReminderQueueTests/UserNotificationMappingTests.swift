@@ -39,8 +39,7 @@ final class UserNotificationMappingTests: XCTestCase {
 
     func testTriggerFiresAtTheRequestedInstant() throws {
         let fireDate = Date(timeIntervalSinceNow: 7_200).rounded()
-        let client = UserNotificationCenterClient(calendar: Calendar(identifier: .gregorian))
-        let trigger = client.trigger(for: fireDate)
+        let trigger = UserNotificationCenterClient.trigger(for: fireDate, calendar: Calendar(identifier: .gregorian))
         XCTAssertFalse(trigger.repeats)
         let next = try XCTUnwrap(trigger.nextTriggerDate())
         XCTAssertEqual(next.timeIntervalSince1970, fireDate.timeIntervalSince1970, accuracy: 1)

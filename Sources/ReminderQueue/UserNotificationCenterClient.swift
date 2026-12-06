@@ -45,7 +45,7 @@ public struct UserNotificationCenterClient: NotificationCenterClient, @unchecked
         let request = UNNotificationRequest(
             identifier: systemIdentifier,
             content: Self.content(for: reminder, fingerprint: fingerprint),
-            trigger: trigger(for: reminder.fireDate)
+            trigger: Self.trigger(for: reminder.fireDate, calendar: calendar)
         )
         try await center.add(request)
     }
@@ -76,7 +76,9 @@ public struct UserNotificationCenterClient: NotificationCenterClient, @unchecked
 
     /// Absolute-time calendar trigger. Including the time zone pins the moment,
     /// so a time-zone change does not shift a "remind me in 120 minutes" reminder.
-    func trigger(for fireDate: Date) -> UNCalendarNotificationTrigger {
+    /// Static so it can be unit-tested without creating a notification center
+    /// (`UNUserNotificationCenter.current()` traps in processes without an app bundle).
+    static func trigger(for fireDate: Date, calendar: Calendar) -> UNCalendarNotificationTrigger {
         let components = calendar.dateComponents(
             [.timeZone, .year, .month, .day, .hour, .minute, .second],
             from: fireDate
