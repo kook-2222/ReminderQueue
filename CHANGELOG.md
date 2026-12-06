@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-## [1.0.0] - unreleased
+## [1.0.0] - 2026-12-07
 
 ### Added
 - `ReminderScheduler` actor: schedule, replace, cancel, cancel-all and idempotent `reconcile()`.
@@ -16,3 +16,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `ReminderQueueTesting.FakeNotificationCenter` enforcing the 64-request limit, with delivery, permission and failure simulation.
 - CLI simulation example and SwiftUI example app.
 - CI for Linux (core) and macOS (all targets + iOS and watchOS Simulator builds).
+
+[Unreleased]: https://github.com/kook-2222/ReminderQueue/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/kook-2222/ReminderQueue/releases/tag/v1.0.0
