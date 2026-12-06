@@ -186,6 +186,36 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertFalse(report.authorizationStatus.canDeliver)
     }
 
+    func testConcurrentMutationsDoNotLoseReminders() async throws {
+        // Store and center are separate actors, so each mutation suspends between
+        // loading and saving the stored set. Overlapping calls must not overwrite
+        // each other's changes.
+        let (scheduler, center, _) = try make(capacity: 64)
+        let ids = (1...40).map { "c\($0)" }
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for (index, id) in ids.enumerated() {
+                let item = reminder(id, at: Double(index + 1))
+                group.addTask { _ = try await scheduler.schedule(item) }
+            }
+            group.addTask { _ = try await scheduler.reconcile() }
+            try await group.waitForAll()
+        }
+        let stored = try await scheduler.reminders().map(\.id)
+        XCTAssertEqual(Set(stored), Set(ids))
+        _ = try await scheduler.reconcile()
+        let pending = await center.pendingNotifications().map(\.id)
+        XCTAssertEqual(Set(pending), Set(ids.map { "rq." + $0 }))
+
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for id in ids.prefix(20) {
+                group.addTask { _ = try await scheduler.cancel(id: id) }
+            }
+            try await group.waitForAll()
+        }
+        let afterCancel = try await scheduler.reminders().map(\.id)
+        XCTAssertEqual(Set(afterCancel), Set(ids.dropFirst(20)))
+    }
+
     func testFakeCenterEnforcesSystemLimit() async throws {
         let center = FakeNotificationCenter(pendingLimit: 2)
         for i in 1...3 {
