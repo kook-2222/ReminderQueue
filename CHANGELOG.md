@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-## [1.0.0] - unreleased (pending first CI run on macOS)
+## [1.0.0] - unreleased
 
 ### Added
 - `ReminderScheduler` actor: schedule, replace, cancel, cancel-all and idempotent `reconcile()`.
@@ -15,4 +15,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `UserNotificationCenterClient`: live adapter for `UNUserNotificationCenter` with absolute-time calendar triggers.
 - `ReminderQueueTesting.FakeNotificationCenter` enforcing the 64-request limit, with delivery, permission and failure simulation.
 - CLI simulation example and SwiftUI example app.
-- CI for Linux (core) and macOS (all targets + iOS Simulator build).
+- CI for Linux (core) and macOS (all targets + iOS and watchOS Simulator builds).

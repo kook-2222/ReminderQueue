@@ -10,7 +10,7 @@ Thanks for helping! Issues and pull requests are welcome.
 ```bash
 swift build
 swift test                                   # macOS: all targets; Linux: core + testing
-swift run --package-path Examples/CLIDemo    # end-to-end simulation
+swift run --package-path Examples/CLIDemo    # end-to-end simulation (repo folder must be named ReminderQueue)
 ```
 Keep logic in `ReminderQueueCore` whenever possible so it stays testable on Linux.
 Code that imports `UserNotifications` belongs in `Sources/ReminderQueue` behind `#if canImport(UserNotifications)`.

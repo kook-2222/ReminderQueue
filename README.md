@@ -1,6 +1,6 @@
 # ReminderQueue
 
-**Schedule more than 64 local reminders on iOS — without losing any, without duplicates, and with tests that run anywhere.**
+**Queue more than 64 local reminders on iOS: the soonest ones are registered with the system, the rest wait and are promoted whenever your app reconciles. Deduplicated by id, and the core logic is unit-testable on any platform, including Linux.**
 
 [English](README.md) · [한국어](README.ko.md)
 
@@ -22,7 +22,7 @@ The usual workarounds are hand-written and hard to test, because
 
 | | |
 |---|---|
-| **Unlimited queue** | Keeps the soonest *N* reminders (default 60) registered with the system and stores the rest. Each `reconcile()` promotes deferred reminders as earlier ones fire. |
+| **Queue beyond 64** | Keeps the soonest *N* reminders (default 60) registered with the system and stores the rest. Each `reconcile()` promotes deferred reminders as earlier ones fire. |
 | **No duplicates** | `id` is the dedup key. Re-scheduling an id replaces it; unchanged reminders are never re-registered (content fingerprint). |
 | **Survives relaunch** | The full set is persisted (JSON, atomic writes). After the app is killed or the device restarts, `reconcile()` repairs any drift. |
 | **Never touches your other notifications** | Only requests with its identifier prefix (`rq.`) are managed. |
@@ -33,7 +33,7 @@ The usual workarounds are hand-written and hard to test, because
 
 | | Minimum |
 |---|---|
-| Swift | 5.9 (Xcode 15) |
+| Swift | 5.9+ (CI: Swift 5.9 / 5.10 / 6.0 on Linux, Xcode 16.4 on macOS) |
 | iOS / macOS / watchOS | 15 / 12 / 8 |
 | Linux | `ReminderQueueCore` and `ReminderQueueTesting` only |
 
@@ -82,7 +82,7 @@ Call `reconcile()` when the app launches and whenever it becomes active:
 }
 ```
 
-`reconcile()` is idempotent: if nothing changed, it makes no system calls.
+`reconcile()` is idempotent: if nothing changed, it makes no add or remove calls (it still reads the permission status and the pending list).
 
 ## Testing your own code
 
@@ -112,7 +112,7 @@ let pending = await center.pendingNotifications()
 - [API reference](Documentation/API.md)
 - [Design and limitations](Documentation/Design.md)
 - [Roadmap](Documentation/Roadmap.md)
-- Examples: [CLI simulation](Examples/CLIDemo) (runs on macOS and Linux) · [SwiftUI app](Examples/iOSDemo)
+- Examples: [CLI simulation](Examples/CLIDemo) (runs on macOS and Linux; the repository folder must be named `ReminderQueue`) · [SwiftUI app](Examples/iOSDemo) (not yet run on a device)
 
 ## Known limitations
 
@@ -120,7 +120,8 @@ let pending = await center.pendingNotifications()
   while the app is not running, so promotion happens on `reconcile()`. If a user schedules more
   than the capacity and never opens the app, reminders beyond the window will not be shown.
   Use background app refresh (`BGAppRefreshTask`) to call `reconcile()` more often; iOS decides
-  when it runs.
+  when it runs. A deferred reminder whose time passes before the next `reconcile()` is dropped
+  and reported in `ReconcileReport.expired`, the same field used for reminders that were delivered.
 - **One-shot reminders only** (no repeating triggers yet — see the roadmap).
 - **Delivery depends on permission.** Scheduling works while permission is denied, so reminders
   apply once the user enables notifications; check `ReconcileReport.authorizationStatus`.

@@ -4,7 +4,7 @@
 | Module | Depends on | Platforms |
 |---|---|---|
 | `ReminderQueueCore` | Foundation | Apple platforms, Linux |
-| `ReminderQueue` | Core + UserNotifications (re-exports Core) | iOS 15, macOS 12, watchOS 8 |
+| `ReminderQueue` | Core + UserNotifications (re-exports Core) | iOS 15, macOS 12, watchOS 8 (CI builds iOS Simulator, watchOS Simulator and macOS) |
 | `ReminderQueueTesting` | Core | Apple platforms, Linux |
 
 ## `Reminder` (struct, `Codable`, `Hashable`, `Sendable`, `Identifiable`)
@@ -58,10 +58,20 @@ func reconcile() async throws -> ReconcileReport              // idempotent
 - `NotificationCenterClient` — implement to target another notification backend.
 - `ReminderStore` — implement to persist in Core Data, SwiftData, a database, etc.
   Built in: `FileReminderStore(fileURL:)`, `FileReminderStore.defaultStore()`, `InMemoryReminderStore`.
+  `defaultStore()` uses `Application Support/ReminderQueue/reminders.json`; on macOS without the App Sandbox and on Linux, pass your own `fileURL`.
+
+## `UserNotificationCenterClient` (ReminderQueue, Apple platforms)
+```swift
+init(center: UNUserNotificationCenter = .current(),
+     authorizationOptions: UNAuthorizationOptions = [.alert, .sound, .badge],
+     calendar: Calendar = .current)
+```
+Use it directly to change authorization options (for example `.provisional`) or to pair the live center with a custom `ReminderStore`.
+`ReminderScheduler.live(configuration:)` wires this client to `FileReminderStore.defaultStore()`.
 
 ## `FakeNotificationCenter` (actor, ReminderQueueTesting)
 ```swift
-init(status: = .authorized, grantsAuthorization: = true, pendingLimit: = 64)
+init(status: ReminderAuthorizationStatus = .authorized, grantsAuthorization: Bool = true, pendingLimit: Int = 64)
 func setStatus(_:)
 func setGrantsAuthorization(_:)
 func failAdds(for reminderIDs: Set<String>)

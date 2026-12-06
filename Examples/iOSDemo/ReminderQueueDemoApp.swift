@@ -56,7 +56,7 @@ final class DemoModel: ObservableObject {
         )
         do {
             let report = try await scheduler.schedule(reminder)
-            lastMessage = "Added. Waiting outside the 64 limit: \(report.deferred.count)"
+            lastMessage = "Added. Deferred (beyond capacity): \(report.deferred.count)"
         } catch {
             lastMessage = error.localizedDescription
         }

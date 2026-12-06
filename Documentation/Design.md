@@ -23,7 +23,7 @@ Because steps 5–6 only act on differences, a second `reconcile()` with no chan
 `UNNotificationRequest` with an existing identifier replaces the old one, but re-adding every reminder on every launch is wasteful and can reorder delivery. A deterministic FNV-1a hash of all delivery-relevant fields is stored in `userInfo` and compared instead. Swift's `Hasher` is randomly seeded per process, so it cannot be used.
 
 ### Why calendar triggers with a time zone
-`UNTimeIntervalNotificationTrigger` measures from the moment of scheduling, so re-registering during reconciliation would need a recomputed interval. A `UNCalendarNotificationTrigger` with year…second plus `timeZone` components pins an absolute instant and is unaffected by re-registration or the user travelling to another time zone.
+`UNTimeIntervalNotificationTrigger` measures from the moment of scheduling, so re-registering during reconciliation would need a recomputed interval. A `UNCalendarNotificationTrigger` with year…second plus `timeZone` components is intended to pin an absolute instant, so re-registration does not shift it. Behaviour when the user changes time zone is not yet covered by an automated test.
 
 ## Scenario review
 | Scenario | Behaviour |

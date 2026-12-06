@@ -52,6 +52,12 @@ jobs:
           xcodebuild build \
             -scheme ReminderQueue-Package \
             -destination 'generic/platform=iOS Simulator'
+      - name: Build for watchOS Simulator
+        working-directory: ReminderQueue
+        run: |
+          xcodebuild build \
+            -scheme ReminderQueue-Package \
+            -destination 'generic/platform=watchOS Simulator'
       - name: Run CLI example
         working-directory: ReminderQueue
         run: swift run --package-path Examples/CLIDemo
